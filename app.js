@@ -404,7 +404,7 @@ function renderHistoryChart(history) {
     if ($('statWorst')) $('statWorst').innerText = stats.worst;
 
     // Criar gráfico ASCII simples (sem libs externas)
-    let chartHTML = '<div class="space-y-2">';
+    let chartHTMLArray = ['<div class="space-y-2">'];
 
     history.forEach((ex, i) => {
         const percent = ex.score || 0;
@@ -412,7 +412,7 @@ function renderHistoryChart(history) {
         if (percent >= 80) color = 'bg-emerald-500';
         else if (percent >= 50) color = 'bg-yellow-500';
 
-        chartHTML += `
+        chartHTMLArray.push(`
             <div class="flex items-center gap-3">
                 <span class="text-xs text-slate-500 w-8">#${i + 1}</span>
                 <div class="flex-1 h-8 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden relative">
@@ -421,11 +421,11 @@ function renderHistoryChart(history) {
                 </div>
                 <span class="text-xs text-slate-400 w-24 truncate">${ex.targetText || ''}</span>
             </div>
-        `;
+        `);
     });
 
-    chartHTML += '</div>';
-    container.innerHTML = chartHTML;
+    chartHTMLArray.push('</div>');
+    container.innerHTML = chartHTMLArray.join('');
 }
 
 // --- BOTÃO GERAR (Com blindagem e salvamento correto) ---
