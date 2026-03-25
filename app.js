@@ -191,7 +191,7 @@ async function processUserAudio() {
 
             // Atualizar XP
             if (activeU) {
-                db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ xp: (activeU.xp || 0) + 10 });
+                db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ xp: (activeU.xp || 0) + 10, apiKey: firebase.firestore.FieldValue.delete() });
 
                 // NOVO: Salvar histórico do exercício
                 await db.collection(`artifacts/${CONFIG.projectId}/public/data/exercises_history`).add({
@@ -547,10 +547,10 @@ window.closeRoom = () => { $('chatWidget').classList.remove('in-room'); }
 const sendMsg = async () => { const t = $('msgIn').value; if (!t || !activeU) return; $('msgIn').value = ''; await db.collection(`artifacts/${CONFIG.projectId}/public/data/messages_v3`).add({ text: t, senderId: activeU.email, senderName: activeU.name, chatId: currentChatId, timestamp: firebase.firestore.FieldValue.serverTimestamp() }); }; $('msgSend').onclick = sendMsg; $('msgIn').addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMsg() });
 
 // --- FUNÇÕES DOS MODAIS ---
-$('btnSaveReg').onclick = async () => { let k = $('rKey').value.trim(); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc($('rEmail').value).set({ name: $('rName').value, email: $('rEmail').value, age: $('rAge').value, pin: $('rPin').value, apiKey: k, xp: 0 }); $('modalReg').style.display = 'none'; }
-$('btnSaveSelf').onclick = async () => { let k = $('uEKey').value.trim(); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('uEName').value, age: $('uEAge').value, pin: $('uEPin').value, apiKey: k }); $('modalEdit').style.display = 'none'; }
-$('btnSaveAdm').onclick = async () => { let k = $('admEKey').value.trim(); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('admEName').value, age: $('admEAge').value, pin: $('admEPin').value, apiKey: k }); $('modalEditAdm').style.display = 'none'; }
-window.deleteUser = async (e) => { if (confirm("Tem certeza que deseja excluir esta conta?")) await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(e).delete(); }
+$('btnSaveReg').onclick = async () => { let k = $('rKey').value.trim(); if(k) await db.collection(`artifacts/${CONFIG.projectId}/public/data/api_keys`).doc($('rEmail').value).set({ apiKey: k }); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc($('rEmail').value).set({ name: $('rName').value, email: $('rEmail').value, age: $('rAge').value, pin: $('rPin').value, xp: 0 }); $('modalReg').style.display = 'none'; }
+$('btnSaveSelf').onclick = async () => { let k = $('uEKey').value.trim(); if(k) await db.collection(`artifacts/${CONFIG.projectId}/public/data/api_keys`).doc(activeU.email).set({ apiKey: k }); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('uEName').value, age: $('uEAge').value, pin: $('uEPin').value, apiKey: firebase.firestore.FieldValue.delete() }); $('modalEdit').style.display = 'none'; }
+$('btnSaveAdm').onclick = async () => { let k = $('admEKey').value.trim(); if(k) await db.collection(`artifacts/${CONFIG.projectId}/public/data/api_keys`).doc(activeU.email).set({ apiKey: k }); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('admEName').value, age: $('admEAge').value, pin: $('admEPin').value, apiKey: firebase.firestore.FieldValue.delete() }); $('modalEditAdm').style.display = 'none'; }
+window.deleteUser = async (e) => { if (confirm("Tem certeza que deseja excluir esta conta?")) { await db.collection(`artifacts/${CONFIG.projectId}/public/data/api_keys`).doc(e).delete().catch(() => {}); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(e).delete(); } }
 $('adOk').onclick = async () => { try { await auth.signInWithEmailAndPassword($('adE').value, $('adP').value); isAdmin = true; $('modalAdm').style.display = 'none'; activate(activeU); } catch (e) { alert("Erro de autenticação."); } }
 
 // --- GRÁFICO / RANKING (Simplificado) ---
