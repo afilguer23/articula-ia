@@ -61,9 +61,6 @@ function toggleAudio(url) {
     };
 }
 
-const base64ToArrayBuffer = (base64) => { const binary_string = window.atob(base64); const len = binary_string.length; const bytes = new Uint8Array(len); for (let i = 0; i < len; i++) bytes[i] = binary_string.charCodeAt(i); return bytes.buffer; };
-const pcmToWav = (pcm16Data, sampleRate) => { const numChannels = 1; const bytesPerSample = 2; const buffer = new ArrayBuffer(44 + pcm16Data.length * bytesPerSample); const view = new DataView(buffer); let offset = 0; const writeString = (s) => { for (let i = 0; i < s.length; i++) view.setUint8(offset++, s.charCodeAt(i)); }; const write32 = (d) => { view.setUint32(offset, d, true); offset += 4; }; const write16 = (d) => { view.setUint16(offset, d, true); offset += 2; }; writeString('RIFF'); write32(36 + pcm16Data.length * bytesPerSample); writeString('WAVE'); writeString('fmt '); write32(16); write16(1); write16(numChannels); write32(sampleRate); write32(sampleRate * numChannels * bytesPerSample); write16(numChannels * bytesPerSample); write16(16); writeString('data'); write32(pcm16Data.length * bytesPerSample); for (let i = 0; i < pcm16Data.length; i++) { view.setInt16(offset, pcm16Data[i], true); offset += 2; } return new Blob([view], { type: 'audio/wav' }); };
-
 // Helper para converter Base64 de volta para Blob
 const base64ToBlob = (base64, mimeType) => {
     const byteCharacters = atob(base64);
