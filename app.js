@@ -269,6 +269,9 @@ function renderList() {
     const l = $('usersList'); l.innerHTML = '';
     const r = $('rankingList'); r.innerHTML = '';
 
+    const lFragment = document.createDocumentFragment();
+    const rFragment = document.createDocumentFragment();
+
     let rank = 1;
     const userArray = Object.values(localUsers).sort((a, b) => (b.xp || 0) - (a.xp || 0));
 
@@ -276,7 +279,7 @@ function renderList() {
         // Renderizar Sidebar
         const d = document.createElement('div'); d.className = 'p-3 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer rounded-xl mb-1 transition-all';
         d.innerHTML = `<div class="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold shadow-sm">${u.name[0]}</div><div class="flex-1"><div class="font-bold text-sm text-slate-900 dark:text-slate-200">${u.name}</div><div class="text-xs opacity-60 flex items-center gap-1"><i data-lucide="star" class="w-3 h-3 text-yellow-500 fill-current"></i> ${u.xp || 0} XP</div></div>`;
-        d.onclick = () => activate(u); l.appendChild(d);
+        d.onclick = () => activate(u); lFragment.appendChild(d);
 
         // Renderizar Ranking Simplificado
         let rankColor = 'text-slate-500';
@@ -294,8 +297,12 @@ function renderList() {
                                 <span class="font-semibold text-slate-900 dark:text-slate-200">${u.name}</span>
                            </div>
                            <span class="font-bold text-emerald-500 shrink-0">${u.xp || 0} XP</span>`;
-        r.appendChild(rItem);
+        rFragment.appendChild(rItem);
     });
+
+    l.appendChild(lFragment);
+    r.appendChild(rFragment);
+
     lucide.createIcons();
 }
 

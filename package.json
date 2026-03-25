@@ -9,7 +9,8 @@
         "deploy": "vercel --prod"
     },
     "dependencies": {
-        "firebase-admin": "^12.0.0"
+        "firebase-admin": "^12.0.0",
+        "jsdom": "^29.0.1"
     },
     "engines": {
         "node": ">=18.0.0"
