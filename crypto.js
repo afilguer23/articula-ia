@@ -9,7 +9,7 @@ const CryptoHelper = {
     /**
      * Gera uma chave de criptografia a partir de uma senha (derivada do email do usuário)
      */
-    async deriveKey(password) {
+    async deriveKey(password, salt) {
         const encoder = new TextEncoder();
         const passwordBuffer = encoder.encode(password);
         
@@ -22,11 +22,13 @@ const CryptoHelper = {
             ['deriveBits', 'deriveKey']
         );
         
+        const saltBuffer = salt || encoder.encode('articula-ia-salt-v1'); // Backward compatibility para v1
+
         // Derivar chave AES-256-GCM
         const key = await crypto.subtle.deriveKey(
             {
                 name: 'PBKDF2',
-                salt: encoder.encode('articula-ia-salt-v1'), // Salt fixo (não ideal, mas OK para MVP)
+                salt: saltBuffer,
                 iterations: 100000,
                 hash: 'SHA-256'
             },
@@ -46,8 +48,11 @@ const CryptoHelper = {
         const encoder = new TextEncoder();
         const data = encoder.encode(plaintext);
         
-        // Gerar chave a partir do email do usuário
-        const key = await this.deriveKey(userEmail);
+        // Gerar Salt aleatório (16 bytes)
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+
+        // Gerar chave a partir do email do usuário e do novo salt
+        const key = await this.deriveKey(userEmail, salt);
         
         // Gerar IV (Initialization Vector) aleatório
         const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -59,28 +64,45 @@ const CryptoHelper = {
             data
         );
         
-        // Combinar IV + ciphertext em Base64
-        const combined = new Uint8Array(iv.length + ciphertext.byteLength);
-        combined.set(iv, 0);
-        combined.set(new Uint8Array(ciphertext), iv.length);
+        // Combinar Salt + IV + ciphertext em Base64
+        const combined = new Uint8Array(salt.length + iv.length + ciphertext.byteLength);
+        combined.set(salt, 0);
+        combined.set(iv, salt.length);
+        combined.set(new Uint8Array(ciphertext), salt.length + iv.length);
         
-        return btoa(String.fromCharCode(...combined));
+        return "v2:" + btoa(String.fromCharCode(...combined));
     },
     
     /**
      * Descriptografa um texto
      */
-    async decrypt(encryptedBase64, userEmail) {
+    async decrypt(encryptedText, userEmail) {
         try {
-            // Converter Base64 para Uint8Array
-            const combined = Uint8Array.from(atob(encryptedBase64), c => c.charCodeAt(0));
+            let combined, iv, ciphertext, key;
             
-            // Extrair IV e ciphertext
-            const iv = combined.slice(0, 12);
-            const ciphertext = combined.slice(12);
-            
-            // Gerar chave a partir do email do usuário
-            const key = await this.deriveKey(userEmail);
+            if (encryptedText.startsWith('v2:')) {
+                // Formato v2 (com salt dinâmico)
+                const base64Str = encryptedText.substring(3);
+                combined = Uint8Array.from(atob(base64Str), c => c.charCodeAt(0));
+
+                // Extrair Salt, IV e ciphertext
+                const salt = combined.slice(0, 16);
+                iv = combined.slice(16, 28);
+                ciphertext = combined.slice(28);
+
+                // Gerar chave com o salt extraído
+                key = await this.deriveKey(userEmail, salt);
+            } else {
+                // Formato v1 (salt fixo)
+                combined = Uint8Array.from(atob(encryptedText), c => c.charCodeAt(0));
+
+                // Extrair IV e ciphertext
+                iv = combined.slice(0, 12);
+                ciphertext = combined.slice(12);
+
+                // Gerar chave com salt fixo (compatibilidade)
+                key = await this.deriveKey(userEmail);
+            }
             
             // Descriptografar
             const plaintext = await crypto.subtle.decrypt(
@@ -99,12 +121,22 @@ const CryptoHelper = {
     },
     
     /**
-     * Verifica se um texto está criptografado (formato Base64)
+     * Verifica se um texto está criptografado (formato Base64 ou prefixo v2)
      */
     isEncrypted(text) {
         if (!text || typeof text !== 'string') return false;
         
-        // Verificar se é Base64 válido
+        if (text.startsWith('v2:')) {
+            try {
+                const base64Str = text.substring(3);
+                const decoded = atob(base64Str);
+                return decoded.length > 28; // Mínimo: Salt (16 bytes) + IV (12 bytes) + dados
+            } catch {
+                return false;
+            }
+        }
+
+        // Verificar se é Base64 válido (v1)
         try {
             const decoded = atob(text);
             return decoded.length > 12; // Mínimo: IV (12 bytes) + dados
