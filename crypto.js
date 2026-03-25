@@ -118,3 +118,4 @@ const CryptoHelper = {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = CryptoHelper;
 }
+export default CryptoHelper;
