@@ -25,7 +25,7 @@ if (!app) {
 const db = getFirestore(app);
 
 // Converter PCM para WAV
-function pcmToWav(pcm16Data, sampleRate = 24000) {
+export function pcmToWav(pcm16Data, sampleRate = 24000) {
     const numChannels = 1;
     const bytesPerSample = 2;
     const buffer = Buffer.alloc(44 + pcm16Data.length * bytesPerSample);
