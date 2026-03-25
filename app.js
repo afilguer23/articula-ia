@@ -547,9 +547,41 @@ window.closeRoom = () => { $('chatWidget').classList.remove('in-room'); }
 const sendMsg = async () => { const t = $('msgIn').value; if (!t || !activeU) return; $('msgIn').value = ''; await db.collection(`artifacts/${CONFIG.projectId}/public/data/messages_v3`).add({ text: t, senderId: activeU.email, senderName: activeU.name, chatId: currentChatId, timestamp: firebase.firestore.FieldValue.serverTimestamp() }); }; $('msgSend').onclick = sendMsg; $('msgIn').addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMsg() });
 
 // --- FUNÇÕES DOS MODAIS ---
-$('btnSaveReg').onclick = async () => { let k = $('rKey').value.trim(); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc($('rEmail').value).set({ name: $('rName').value, email: $('rEmail').value, age: $('rAge').value, pin: $('rPin').value, apiKey: k, xp: 0 }); $('modalReg').style.display = 'none'; }
-$('btnSaveSelf').onclick = async () => { let k = $('uEKey').value.trim(); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('uEName').value, age: $('uEAge').value, pin: $('uEPin').value, apiKey: k }); $('modalEdit').style.display = 'none'; }
-$('btnSaveAdm').onclick = async () => { let k = $('admEKey').value.trim(); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('admEName').value, age: $('admEAge').value, pin: $('admEPin').value, apiKey: k }); $('modalEditAdm').style.display = 'none'; }
+async function saveEncryptedKey(userId, apiKey) {
+    if (!apiKey) return;
+    try {
+        const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : null;
+        if (!idToken) throw new Error("Usuário não autenticado");
+
+        await fetch(`${VERCEL_API_URL}/register-key`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`
+            },
+            body: JSON.stringify({ userId, apiKey, projectId: CONFIG.projectId })
+        });
+    } catch(e) { console.error("Falha ao encriptar a chave no servidor.", e); }
+}
+
+$('btnSaveReg').onclick = async () => {
+    let k = $('rKey').value.trim();
+    await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc($('rEmail').value).set({ name: $('rName').value, email: $('rEmail').value, age: $('rAge').value, pin: $('rPin').value, xp: 0 });
+    if(k) await saveEncryptedKey($('rEmail').value, k);
+    $('modalReg').style.display = 'none';
+}
+$('btnSaveSelf').onclick = async () => {
+    let k = $('uEKey').value.trim();
+    await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('uEName').value, age: $('uEAge').value, pin: $('uEPin').value });
+    if(k) await saveEncryptedKey(activeU.email, k);
+    $('modalEdit').style.display = 'none';
+}
+$('btnSaveAdm').onclick = async () => {
+    let k = $('admEKey').value.trim();
+    await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('admEName').value, age: $('admEAge').value, pin: $('admEPin').value });
+    if(k) await saveEncryptedKey(activeU.email, k);
+    $('modalEditAdm').style.display = 'none';
+}
 window.deleteUser = async (e) => { if (confirm("Tem certeza que deseja excluir esta conta?")) await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(e).delete(); }
 $('adOk').onclick = async () => { try { await auth.signInWithEmailAndPassword($('adE').value, $('adP').value); isAdmin = true; $('modalAdm').style.display = 'none'; activate(activeU); } catch (e) { alert("Erro de autenticação."); } }
 
