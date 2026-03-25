@@ -1,12 +1,6 @@
 const $ = id => document.getElementById(id);
-const CONFIG = {
-    apiKey: "AIzaSyC_50qtJ-bbH7vllDFqsxdFjjNGkQ3x8jc",
-    authDomain: "fonoaudiologo-33594.firebaseapp.com",
-    projectId: "fonoaudiologo-33594",
-    storageBucket: "fonoaudiologo-33594.appspot.com",
-    messagingSenderId: "33300460786",
-    appId: "1:33300460786:web:6f3396e534e0b7fd6c4c6b"
-};
+
+let CONFIG = {};
 
 let app, db, auth, localUsers = {}, activeU = null, isAdmin = false, currentChatId = 'global', chatUnsub;
 let mediaRecorder, audioChunks = [], globalStream, refAudioUrl = null, userAudioUrl = null, refFeedbackAudioUrl = null, isRecording = false;
@@ -237,9 +231,25 @@ async function startApp() {
             console.warn("Timeout de carregamento atingido. Forçando inicialização.");
             finalizeAppLoad();
         }
-    }, 5000);
+    }, 10000);
 
     try {
+        // Buscar configuração do Firebase do Vercel API
+        try {
+            const configResponse = await fetch(`${VERCEL_API_URL}/config`);
+            if (!configResponse.ok) {
+                throw new Error(`Falha ao carregar configuração: ${configResponse.status}`);
+            }
+            CONFIG = await configResponse.json();
+        } catch (configError) {
+            console.error("Erro ao carregar configuração do Firebase:", configError);
+            throw new Error("Não foi possível carregar as configurações do sistema. Tente novamente mais tarde.");
+        }
+
+        if (!CONFIG.apiKey || !CONFIG.projectId) {
+            throw new Error("Configuração do Firebase incompleta.");
+        }
+
         // Inicialização do Firebase
         app = firebase.initializeApp(CONFIG); db = firebase.firestore(); auth = firebase.auth();
         await auth.signInAnonymously();
