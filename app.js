@@ -313,11 +313,22 @@ function activate(user) {
 
     // --- PREENCHIMENTO DO MODAL DE EDIÇÃO ---
     if ($('tAge')) $('tAge').value = user.age || 5;
-    const fillModal = (prefix) => {
+    const fillModal = async (prefix) => {
         if ($(prefix + 'Name')) $(prefix + 'Name').value = user.name || '';
         if ($(prefix + 'Age')) $(prefix + 'Age').value = user.age || 5;
         if ($(prefix + 'Pin')) $(prefix + 'Pin').value = user.pin || '';
-        if ($(prefix + 'Key')) $(prefix + 'Key').value = user.apiKey || '';
+        if ($(prefix + 'Key')) {
+            if (user.apiKey && CryptoHelper.isEncrypted(user.apiKey)) {
+                try {
+                    $(prefix + 'Key').value = await CryptoHelper.decrypt(user.apiKey, user.email);
+                } catch (e) {
+                    console.error("Erro ao descriptografar chave para modal", e);
+                    $(prefix + 'Key').value = user.apiKey || '';
+                }
+            } else {
+                $(prefix + 'Key').value = user.apiKey || '';
+            }
+        }
     };
     fillModal('uE');
     fillModal('admE');
@@ -547,9 +558,30 @@ window.closeRoom = () => { $('chatWidget').classList.remove('in-room'); }
 const sendMsg = async () => { const t = $('msgIn').value; if (!t || !activeU) return; $('msgIn').value = ''; await db.collection(`artifacts/${CONFIG.projectId}/public/data/messages_v3`).add({ text: t, senderId: activeU.email, senderName: activeU.name, chatId: currentChatId, timestamp: firebase.firestore.FieldValue.serverTimestamp() }); }; $('msgSend').onclick = sendMsg; $('msgIn').addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMsg() });
 
 // --- FUNÇÕES DOS MODAIS ---
-$('btnSaveReg').onclick = async () => { let k = $('rKey').value.trim(); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc($('rEmail').value).set({ name: $('rName').value, email: $('rEmail').value, age: $('rAge').value, pin: $('rPin').value, apiKey: k, xp: 0 }); $('modalReg').style.display = 'none'; }
-$('btnSaveSelf').onclick = async () => { let k = $('uEKey').value.trim(); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('uEName').value, age: $('uEAge').value, pin: $('uEPin').value, apiKey: k }); $('modalEdit').style.display = 'none'; }
-$('btnSaveAdm').onclick = async () => { let k = $('admEKey').value.trim(); await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('admEName').value, age: $('admEAge').value, pin: $('admEPin').value, apiKey: k }); $('modalEditAdm').style.display = 'none'; }
+$('btnSaveReg').onclick = async () => {
+    let k = $('rKey').value.trim();
+    if (k && !CryptoHelper.isEncrypted(k)) {
+        k = await CryptoHelper.encrypt(k, $('rEmail').value);
+    }
+    await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc($('rEmail').value).set({ name: $('rName').value, email: $('rEmail').value, age: $('rAge').value, pin: $('rPin').value, apiKey: k, xp: 0 });
+    $('modalReg').style.display = 'none';
+}
+$('btnSaveSelf').onclick = async () => {
+    let k = $('uEKey').value.trim();
+    if (k && !CryptoHelper.isEncrypted(k)) {
+        k = await CryptoHelper.encrypt(k, activeU.email);
+    }
+    await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('uEName').value, age: $('uEAge').value, pin: $('uEPin').value, apiKey: k });
+    $('modalEdit').style.display = 'none';
+}
+$('btnSaveAdm').onclick = async () => {
+    let k = $('admEKey').value.trim();
+    if (k && !CryptoHelper.isEncrypted(k)) {
+        k = await CryptoHelper.encrypt(k, activeU.email);
+    }
+    await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ name: $('admEName').value, age: $('admEAge').value, pin: $('admEPin').value, apiKey: k });
+    $('modalEditAdm').style.display = 'none';
+}
 window.deleteUser = async (e) => { if (confirm("Tem certeza que deseja excluir esta conta?")) await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(e).delete(); }
 $('adOk').onclick = async () => { try { await auth.signInWithEmailAndPassword($('adE').value, $('adP').value); isAdmin = true; $('modalAdm').style.display = 'none'; activate(activeU); } catch (e) { alert("Erro de autenticação."); } }
 
