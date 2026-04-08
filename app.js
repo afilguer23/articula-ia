@@ -535,7 +535,17 @@ function openChat(id, n) {
     chatUnsub = db.collection(`artifacts/${CONFIG.projectId}/public/data/messages_v3`).where('chatId', '==', currentChatId).orderBy('timestamp', 'asc').limit(50).onSnapshot(s => {
         if (!$('chatWidget').classList.contains('open') && !s.metadata.hasPendingWrites && s.docChanges().some(c => c.type === 'added')) $('chatBadge').classList.remove('hidden'); const l = $('msgList'); l.innerHTML = ''; s.forEach(d => {
             const m = d.data(); const me = m.senderId === activeU.email; const div = document.createElement('div'); div.className = `msg-bubble ${me ? 'msg-mine' : 'msg-other'}`;
-            if (!me && currentChatId === 'global') div.innerHTML = `<span class="text-[10px] font-bold text-slate-900 opacity-80 block mb-1">${m.senderName}</span>${m.text}`; else div.innerText = m.text; l.appendChild(div);
+            if (!me && currentChatId === 'global') {
+                const span = document.createElement('span');
+                span.className = "text-[10px] font-bold text-slate-900 opacity-80 block mb-1";
+                span.innerText = m.senderName;
+                div.appendChild(span);
+                const textNode = document.createTextNode(m.text);
+                div.appendChild(textNode);
+            } else {
+                div.innerText = m.text;
+            }
+            l.appendChild(div);
         }); l.scrollTop = l.scrollHeight;
     });
 }
