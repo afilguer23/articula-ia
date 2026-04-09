@@ -150,68 +150,73 @@ async function processUserAudio() {
     let k = activeU?.apiKey?.trim();
     if (!k) { $('micStatus').innerText = "Erro: Chave API."; return alert("Chave API não encontrada."); }
 
-    const reader = new FileReader(); reader.readAsDataURL(blob);
-    reader.onloadend = async () => {
-        const b64 = reader.result.split(',')[1];
-        const targetText = $('targetDisplay')?.innerText || "";
-        const prompt = `Aja como fonoaudiólogo. Paciente ${$('tAge').value} anos. Alvo: "${targetText}". Analise áudio. JSON: {"score": 0-100, "feedback": "texto curto"}`;
+    const reader = new FileReader();
+    reader.readAsDataURL(blob);
 
-        try {
-            // Chamar API do Vercel para análise de fala
-            const response = await fetch(`${VERCEL_API_URL}/analyze-speech`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    userId: activeU.email,
-                    audioBase64: b64,
-                    targetText: targetText,
-                    age: $('tAge').value
-                })
-            });
+    return new Promise((resolve) => {
+        reader.onloadend = async () => {
+            const b64 = reader.result.split(',')[1];
+            const targetText = $('targetDisplay')?.innerText || "";
+            const prompt = `Aja como fonoaudiólogo. Paciente ${$('tAge').value} anos. Alvo: "${targetText}". Analise áudio. JSON: {"score": 0-100, "feedback": "texto curto"}`;
 
-            const data = await response.json();
-            if (!data.success) throw new Error(data.error || 'Análise falhou');
-
-            const res = { score: data.score, feedback: data.feedback };
-
-            $('resultArea').classList.remove('hidden');
-            $('scoreText').innerText = res.score || '--';
-            let c = 'text-red-500'; if (res.score >= 80) c = 'text-emerald-500'; else if (res.score >= 50) c = 'text-yellow-500';
-            $('scoreText').className = `text-5xl font-display font-black ${c}`;
-            $('resultFeedback').innerText = res.feedback || "Tente novamente";
-
-            $('micStatus').innerText = "Criando dica...";
-            refFeedbackAudioUrl = await generateAudio(res.feedback, $('tVoice').value).catch(e => {
-                console.error("Falha ao gerar áudio da dica:", e);
-                return null;
-            });
-
-            if (refFeedbackAudioUrl) $('btnTipPlay').disabled = false; else $('btnTipPlay').disabled = true;
-            $('micStatus').innerText = "Toque para gravar";
-
-            // Atualizar XP
-            if (activeU) {
-                db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ xp: (activeU.xp || 0) + 10 });
-
-                // NOVO: Salvar histórico do exercício
-                await db.collection(`artifacts/${CONFIG.projectId}/public/data/exercises_history`).add({
-                    userId: activeU.email,
-                    userName: activeU.name,
-                    targetText: targetText,
-                    score: res.score || 0,
-                    feedback: res.feedback || '',
-                    mode: $('tMode')?.value || 'sentence',
-                    age: $('tAge')?.value || 5,
-                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-                    date: new Date().toISOString()
+            try {
+                // Chamar API do Vercel para análise de fala
+                const response = await fetch(`${VERCEL_API_URL}/analyze-speech`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId: activeU.email,
+                        audioBase64: b64,
+                        targetText: targetText,
+                        age: $('tAge').value
+                    })
                 });
+
+                const data = await response.json();
+                if (!data.success) throw new Error(data.error || 'Análise falhou');
+
+                const res = { score: data.score, feedback: data.feedback };
+
+                $('resultArea').classList.remove('hidden');
+                $('scoreText').innerText = res.score || '--';
+                let c = 'text-red-500'; if (res.score >= 80) c = 'text-emerald-500'; else if (res.score >= 50) c = 'text-yellow-500';
+                $('scoreText').className = `text-5xl font-display font-black ${c}`;
+                $('resultFeedback').innerText = res.feedback || "Tente novamente";
+
+                $('micStatus').innerText = "Criando dica...";
+                refFeedbackAudioUrl = await generateAudio(res.feedback, $('tVoice').value).catch(e => {
+                    console.error("Falha ao gerar áudio da dica:", e);
+                    return null;
+                });
+
+                if (refFeedbackAudioUrl) $('btnTipPlay').disabled = false; else $('btnTipPlay').disabled = true;
+                $('micStatus').innerText = "Toque para gravar";
+
+                // Atualizar XP
+                if (activeU) {
+                    db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(activeU.email).update({ xp: (activeU.xp || 0) + 10 });
+
+                    // NOVO: Salvar histórico do exercício
+                    await db.collection(`artifacts/${CONFIG.projectId}/public/data/exercises_history`).add({
+                        userId: activeU.email,
+                        userName: activeU.name,
+                        targetText: targetText,
+                        score: res.score || 0,
+                        feedback: res.feedback || '',
+                        mode: $('tMode')?.value || 'sentence',
+                        age: $('tAge')?.value || 5,
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                        date: new Date().toISOString()
+                    });
+                }
+            } catch (e) {
+                console.error(e);
+                $('micStatus').innerText = "Erro na análise: " + (e.message || "Verifique a chave API.");
+                $('resultArea').classList.add('hidden');
             }
-        } catch (e) {
-            console.error(e);
-            $('micStatus').innerText = "Erro na análise: " + (e.message || "Verifique a chave API.");
-            $('resultArea').classList.add('hidden');
-        }
-    };
+            resolve();
+        };
+    });
 }
 
 function toggleTheme() { document.body.classList.toggle('dark-theme'); lucide.createIcons(); }
