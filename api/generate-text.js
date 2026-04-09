@@ -14,6 +14,7 @@
 
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import CryptoHelper from './crypto.js';
 
 // Inicializar Firebase Admin
 let app;
@@ -57,7 +58,15 @@ export default async function handler(req, res) {
         }
 
         const userData = userDoc.data();
-        const apiKey = userData.apiKey;
+        let apiKey = userData.apiKey;
+
+        if (CryptoHelper.isEncrypted(apiKey)) {
+            try {
+                apiKey = await CryptoHelper.decrypt(apiKey);
+            } catch (e) {
+                return res.status(400).json({ error: 'Falha ao descriptografar a chave API' });
+            }
+        }
 
         if (!apiKey || apiKey.length < 20) {
             return res.status(400).json({ error: 'Chave API inválida' });

@@ -1,17 +1,23 @@
 /**
  * ====================================
- * MÓDULO DE CRIPTOGRAFIA CLIENT-SIDE
+ * MÓDULO DE CRIPTOGRAFIA SERVER-SIDE
  * ====================================
- * Usa AES-256-GCM com Web Crypto API
+ * Usa AES-256-GCM com Web Crypto API via Node.js
  */
+
+import { webcrypto as crypto } from 'node:crypto';
+
+// Use a secure server-side master key from environment variables
+// Fallback to a hardcoded key ONLY for development if env var is missing
+const SERVER_MASTER_KEY = process.env.CRYPTO_MASTER_KEY || 'articula-ia-secure-master-key-v1';
 
 const CryptoHelper = {
     /**
-     * Gera uma chave de criptografia a partir de uma senha (derivada do email do usuário)
+     * Gera uma chave de criptografia a partir da chave mestre do servidor
      */
-    async deriveKey(password) {
+    async deriveKey() {
         const encoder = new TextEncoder();
-        const passwordBuffer = encoder.encode(password);
+        const passwordBuffer = encoder.encode(SERVER_MASTER_KEY);
         
         // Importar senha como chave
         const baseKey = await crypto.subtle.importKey(
@@ -26,7 +32,7 @@ const CryptoHelper = {
         const key = await crypto.subtle.deriveKey(
             {
                 name: 'PBKDF2',
-                salt: encoder.encode('articula-ia-salt-v1'), // Salt fixo (não ideal, mas OK para MVP)
+                salt: encoder.encode('articula-ia-salt-v2'), // Salt fixo server-side
                 iterations: 100000,
                 hash: 'SHA-256'
             },
@@ -42,12 +48,13 @@ const CryptoHelper = {
     /**
      * Criptografa um texto (chave API)
      */
-    async encrypt(plaintext, userEmail) {
+    async encrypt(plaintext) {
+        if (!plaintext) return plaintext;
         const encoder = new TextEncoder();
         const data = encoder.encode(plaintext);
         
-        // Gerar chave a partir do email do usuário
-        const key = await this.deriveKey(userEmail);
+        // Gerar chave a partir da chave mestre
+        const key = await this.deriveKey();
         
         // Gerar IV (Initialization Vector) aleatório
         const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -64,14 +71,17 @@ const CryptoHelper = {
         combined.set(iv, 0);
         combined.set(new Uint8Array(ciphertext), iv.length);
         
-        return btoa(String.fromCharCode(...combined));
+        // Add a prefix to clearly identify encrypted strings and prevent false positives
+        return 'ENC:' + btoa(String.fromCharCode(...combined));
     },
     
     /**
      * Descriptografa um texto
      */
-    async decrypt(encryptedBase64, userEmail) {
+    async decrypt(encryptedString) {
         try {
+            // Remove the 'ENC:' prefix
+            const encryptedBase64 = encryptedString.replace('ENC:', '');
             // Converter Base64 para Uint8Array
             const combined = Uint8Array.from(atob(encryptedBase64), c => c.charCodeAt(0));
             
@@ -79,8 +89,8 @@ const CryptoHelper = {
             const iv = combined.slice(0, 12);
             const ciphertext = combined.slice(12);
             
-            // Gerar chave a partir do email do usuário
-            const key = await this.deriveKey(userEmail);
+            // Gerar chave a partir da chave mestre
+            const key = await this.deriveKey();
             
             // Descriptografar
             const plaintext = await crypto.subtle.decrypt(
@@ -99,22 +109,12 @@ const CryptoHelper = {
     },
     
     /**
-     * Verifica se um texto está criptografado (formato Base64)
+     * Verifica se um texto está criptografado (baseado no prefixo)
      */
     isEncrypted(text) {
         if (!text || typeof text !== 'string') return false;
-        
-        // Verificar se é Base64 válido
-        try {
-            const decoded = atob(text);
-            return decoded.length > 12; // Mínimo: IV (12 bytes) + dados
-        } catch {
-            return false;
-        }
+        return text.startsWith('ENC:');
     }
 };
 
-// Exportar para uso global
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = CryptoHelper;
-}
+export default CryptoHelper;
