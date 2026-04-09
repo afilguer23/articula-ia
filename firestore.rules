@@ -23,8 +23,14 @@ service cloud.firestore {
     // COLEÇÃO: Chat da Turma
     // ===================================
     match /artifacts/fonoaudiologo-33594/public/data/messages_v3/{msgId} {
-      // Permissão total para leitura e escrita (chat público)
-      allow read, write: if true;
+      // Apenas usuários autenticados (mesmo que anonimamente) podem ler o chat
+      allow read: if request.auth != null;
+
+      // Apenas usuários autenticados podem enviar mensagens
+      allow create: if request.auth != null;
+
+      // Mensagens não podem ser editadas ou apagadas para manter o histórico
+      allow update, delete: if false;
     }
     
     // ===================================
