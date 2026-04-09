@@ -17,14 +17,20 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 // Inicializar Firebase Admin
 let app;
-if (!app) {
-    app = initializeApp({
-        credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))
-    });
+let db;
+
+function getDb() {
+    if (!app) {
+        app = initializeApp({
+            credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))
+        });
+        db = getFirestore(app);
+    }
+    return db;
 }
-const db = getFirestore(app);
 
 export default async function handler(req, res) {
+    const db = getDb();
     // CORS headers
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
