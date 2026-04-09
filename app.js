@@ -275,7 +275,7 @@ function renderList() {
     userArray.forEach(u => {
         // Renderizar Sidebar
         const d = document.createElement('div'); d.className = 'p-3 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer rounded-xl mb-1 transition-all';
-        d.innerHTML = `<div class="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold shadow-sm">${u.name[0]}</div><div class="flex-1"><div class="font-bold text-sm text-slate-900 dark:text-slate-200">${u.name}</div><div class="text-xs opacity-60 flex items-center gap-1"><i data-lucide="star" class="w-3 h-3 text-yellow-500 fill-current"></i> ${u.xp || 0} XP</div></div>`;
+        d.innerHTML = `<div class="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold shadow-sm">${u.name[0]}</div><div class="flex-1"><div class="font-bold text-sm text-black dark:text-slate-200">${u.name}</div><div class="text-xs opacity-60 flex items-center gap-1"><i data-lucide="star" class="w-3 h-3 text-yellow-500 fill-current"></i> ${u.xp || 0} XP</div></div>`;
         d.onclick = () => activate(u); l.appendChild(d);
 
         // Renderizar Ranking Simplificado
@@ -291,7 +291,7 @@ function renderList() {
         rItem.innerHTML = `<span class="font-bold text-lg w-8 ${rankColor}">#${rank++}</span>
                            <div class="flex-1 flex items-center gap-3">
                                 <div class="w-10 h-10 rounded-full bg-indigo-500 text-white flex items-center justify-center font-bold text-sm">${u.name[0]}</div>
-                                <span class="font-semibold text-slate-900 dark:text-slate-200">${u.name}</span>
+                                <span class="font-semibold text-black dark:text-slate-200">${u.name}</span>
                            </div>
                            <span class="font-bold text-emerald-500 shrink-0">${u.xp || 0} XP</span>`;
         r.appendChild(rItem);
@@ -417,7 +417,7 @@ function renderHistoryChart(history) {
                 <span class="text-xs text-slate-500 w-8">#${i + 1}</span>
                 <div class="flex-1 h-8 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden relative">
                     <div class="${color} h-full transition-all duration-500" style="width: ${percent}%"></div>
-                    <span class="absolute inset-0 flex items-center justify-center text-xs font-bold text-slate-900 dark:text-white">${percent}</span>
+                    <span class="absolute inset-0 flex items-center justify-center text-xs font-bold text-black dark:text-white">${percent}</span>
                 </div>
                 <span class="text-xs text-slate-400 w-24 truncate">${ex.targetText || ''}</span>
             </div>
@@ -518,7 +518,7 @@ window.toggleChat = (e) => { if (e) e.stopPropagation(); const w = $('chatWidget
 function loadContacts() {
     const c = $('contactsContainer'); c.innerHTML = ''; const a = (n, id, ico) => {
         const d = document.createElement('div'); d.className = `contact-item ${currentChatId.includes(id) ? 'active' : ''}`;
-        d.innerHTML = ico ? `<div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div><span class="font-bold text-sm text-slate-900 dark:text-slate-200">${n}</span>` : `<div class="w-8 h-8 rounded-lg bg-slate-200 flex items-center justify-center font-bold text-xs text-slate-900 dark:text-slate-500">${n[0]}</div><span class="font-bold text-sm text-slate-900 dark:text-slate-200">${n}</span>`; d.onclick = () => openChat(id, n); c.appendChild(d);
+        d.innerHTML = ico ? `<div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div><span class="font-bold text-sm text-black dark:text-slate-200">${n}</span>` : `<div class="w-8 h-8 rounded-lg bg-slate-200 flex items-center justify-center font-bold text-xs text-black dark:text-slate-500">${n[0]}</div><span class="font-bold text-sm text-black dark:text-slate-200">${n}</span>`; d.onclick = () => openChat(id, n); c.appendChild(d);
     }; a('Turma', 'global', true); Object.values(localUsers).forEach(u => { if (u.email !== activeU?.email) a(u.name, u.email); }); lucide.createIcons();
 }
 function openChat(id, n) {
@@ -535,7 +535,7 @@ function openChat(id, n) {
     chatUnsub = db.collection(`artifacts/${CONFIG.projectId}/public/data/messages_v3`).where('chatId', '==', currentChatId).orderBy('timestamp', 'asc').limit(50).onSnapshot(s => {
         if (!$('chatWidget').classList.contains('open') && !s.metadata.hasPendingWrites && s.docChanges().some(c => c.type === 'added')) $('chatBadge').classList.remove('hidden'); const l = $('msgList'); l.innerHTML = ''; s.forEach(d => {
             const m = d.data(); const me = m.senderId === activeU.email; const div = document.createElement('div'); div.className = `msg-bubble ${me ? 'msg-mine' : 'msg-other'}`;
-            if (!me && currentChatId === 'global') div.innerHTML = `<span class="text-[10px] font-bold text-slate-900 opacity-80 block mb-1">${m.senderName}</span>${m.text}`; else div.innerText = m.text; l.appendChild(div);
+            if (!me && currentChatId === 'global') div.innerHTML = `<span class="text-[10px] font-bold text-black opacity-80 block mb-1">${m.senderName}</span>${m.text}`; else div.innerText = m.text; l.appendChild(div);
         }); l.scrollTop = l.scrollHeight;
     });
 }
