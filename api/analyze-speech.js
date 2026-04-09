@@ -49,20 +49,15 @@ export default async function handler(req, res) {
         }
 
         // Buscar chave API do usuário
-        const userDoc = await db
-            .collection('artifacts/fonoaudiologo-33594/public/data/profiles_v2')
+        const keyDoc = await db
+            .collection('artifacts/fonoaudiologo-33594/public/data/api_keys')
             .doc(userId)
             .get();
 
-        if (!userDoc.exists) {
-            return res.status(404).json({ error: 'Usuário não encontrado' });
-        }
-
-        const userData = userDoc.data();
-        const apiKey = userData.apiKey;
+        const apiKey = keyDoc.exists ? keyDoc.data().apiKey : null;
 
         if (!apiKey || apiKey.length < 20) {
-            return res.status(400).json({ error: 'Chave API inválida' });
+            return res.status(400).json({ error: 'Chave API inválida ou não encontrada' });
         }
 
         // Montar prompt para análise

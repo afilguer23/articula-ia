@@ -9,14 +9,27 @@ service cloud.firestore {
     match /artifacts/fonoaudiologo-33594/public/data/profiles_v2/{email} {
       // Permite que qualquer pessoa veja o ranking e crie seu perfil inicial
       allow read: if true;
-      allow create: if true;
+      allow create: if !('apiKey' in request.resource.data);
       
       // ⚠️ TRAVA ANTI-TRAPAÇA DE XP (MANTIDA!)
       // O banco só aceita a atualização se o novo valor de XP for, no máximo,
       // 35 pontos maior que o valor que já estava gravado.
       // Também garante que o email não seja alterado.
+      // 🔒 SEGURANÇA: Bloqueia a gravação de apiKey no perfil público
       allow update: if request.resource.data.xp <= resource.data.xp + 35
-                    && request.resource.data.email == resource.data.email;
+                    && request.resource.data.email == resource.data.email
+                    && !('apiKey' in request.resource.data);
+    }
+
+    // ===================================
+    // COLEÇÃO: Chaves API (Privadas)
+    // ===================================
+    match /artifacts/fonoaudiologo-33594/public/data/api_keys/{email} {
+      // Apenas o backend (Vercel Edge Functions) usando Firebase Admin pode ler
+      allow read: if false;
+
+      // Permite que qualquer usuário grave sua própria chave (via frontend)
+      allow write: if true;
     }
     
     // ===================================
