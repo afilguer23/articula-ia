@@ -96,21 +96,6 @@ const CryptoHelper = {
             console.error('Erro ao descriptografar:', e);
             throw new Error('Falha na descriptografia. Chave pode estar corrompida.');
         }
-    },
-    
-    /**
-     * Verifica se um texto está criptografado (formato Base64)
-     */
-    isEncrypted(text) {
-        if (!text || typeof text !== 'string') return false;
-        
-        // Verificar se é Base64 válido
-        try {
-            const decoded = atob(text);
-            return decoded.length > 12; // Mínimo: IV (12 bytes) + dados
-        } catch {
-            return false;
-        }
     }
 };
 
