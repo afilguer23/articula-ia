@@ -231,28 +231,28 @@ function finalizeAppLoad() {
 }
 
 async function startApp() {
-    // FIX V110: Timeout de carregamento
-    const loadTimeout = setTimeout(() => {
-        if (!isAppReady) {
-            console.warn("Timeout de carregamento atingido. Forçando inicialização.");
-            finalizeAppLoad();
-        }
-    }, 5000);
-
     try {
         // Inicialização do Firebase
         app = firebase.initializeApp(CONFIG); db = firebase.firestore(); auth = firebase.auth();
-        await auth.signInAnonymously();
 
-        // Listener de perfis
+        // Iniciar autenticação anonimamente sem bloquear o carregamento
+        auth.signInAnonymously().catch(e => {
+            console.error("Erro ao autenticar (modo offline):", e);
+        });
+
+        // Habilitar persistência offline se possível
+        try {
+            await db.enablePersistence({ synchronizeTabs: true });
+        } catch (err) {
+            console.warn("Persistência offline não suportada/falhou:", err);
+        }
+
+        // Listener de perfis (Dados públicos, não depende da Auth)
         db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).orderBy('xp', 'desc').onSnapshot(snap => {
             localUsers = {}; snap.forEach(doc => localUsers[doc.data().email] = doc.data()); renderList();
-
-            clearTimeout(loadTimeout);
             finalizeAppLoad();
         }, error => {
             console.error("Erro no Listener do Firebase:", error);
-            clearTimeout(loadTimeout);
             finalizeAppLoad();
         });
 
@@ -260,7 +260,6 @@ async function startApp() {
     } catch (e) {
         alert("Erro Crítico de Inicialização: " + e.message);
         console.error("Erro Crítico:", e);
-        clearTimeout(loadTimeout);
         finalizeAppLoad();
     }
 }
