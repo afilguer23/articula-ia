@@ -246,7 +246,7 @@ async function startApp() {
 
         // Listener de perfis
         db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).orderBy('xp', 'desc').onSnapshot(snap => {
-            localUsers = {}; snap.forEach(doc => localUsers[doc.data().email] = doc.data()); renderList();
+            localUsers = {}; snap.forEach(doc => { const data = doc.data(); localUsers[data.email] = data; }); renderList();
 
             clearTimeout(loadTimeout);
             finalizeAppLoad();
