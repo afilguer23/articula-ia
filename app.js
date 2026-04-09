@@ -553,9 +553,4 @@ $('btnSaveAdm').onclick = async () => { let k = $('admEKey').value.trim(); await
 window.deleteUser = async (e) => { if (confirm("Tem certeza que deseja excluir esta conta?")) await db.collection(`artifacts/${CONFIG.projectId}/public/data/profiles_v2`).doc(e).delete(); }
 $('adOk').onclick = async () => { try { await auth.signInWithEmailAndPassword($('adE').value, $('adP').value); isAdmin = true; $('modalAdm').style.display = 'none'; activate(activeU); } catch (e) { alert("Erro de autenticação."); } }
 
-// --- GRÁFICO / RANKING (Simplificado) ---
-function loadChart() {
-    renderList();
-}
-
 startApp();
